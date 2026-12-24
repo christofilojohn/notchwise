@@ -29,6 +29,8 @@ Developed on a 14-inch MacBook Pro. Other screen sizes are only tested in virtua
 
 Settings are in System Settings > Window Management > KWin Scripts > Notchwise: apps that may use the whole screen, and whether to keep every panel visible in fullscreen. Changes apply straight away.
 
+Using an AI agent to install it? Point it at [AGENTS.md](AGENTS.md).
+
 ## Undo everything
 
 ```bash

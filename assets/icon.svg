@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Notchwise: an owl peeking out from under a screen notch">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#2b1b5e"/>
+      <stop offset="0.55" stop-color="#274a94"/>
+      <stop offset="1" stop-color="#12806f"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5df2c0" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#5df2c0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0.15"/>
+    </linearGradient>
+    <radialGradient id="iris" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffd95a"/>
+      <stop offset="1" stop-color="#f58a1f"/>
+    </radialGradient>
+    <clipPath id="screen"><rect x="16" y="16" width="480" height="480" rx="108"/></clipPath>
+  </defs>
+  <g clip-path="url(#screen)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#sky)"/>
+    <path d="M16 190C130 90 210 250 330 150S460 90 496 120V230C420 190 380 260 290 270S120 220 16 300Z" fill="url(#glow)"/>
+    <!-- owl: head with ear tufts -->
+    <path d="M92 128C130 134 160 146 190 150H322C352 146 382 134 420 128C416 160 424 186 430 220C446 330 366 408 256 408S66 330 82 220C88 186 96 160 92 128Z" fill="#17142e"/>
+    <g fill="#f7f3e8"><circle cx="174" cy="250" r="78"/><circle cx="338" cy="250" r="78"/></g>
+    <g fill="url(#iris)"><circle cx="180" cy="242" r="54"/><circle cx="332" cy="242" r="54"/></g>
+    <g fill="#0b0a14"><circle cx="186" cy="232" r="31"/><circle cx="326" cy="232" r="31"/></g>
+    <g fill="#fff"><circle cx="198" cy="219" r="10"/><circle cx="338" cy="219" r="10"/></g>
+    <path d="M256 286C270 286 281 294 278 304L262 340C259 346 253 346 250 340L234 304C231 294 242 286 256 286Z" fill="#ffb13d"/>
+    <!-- notch -->
+    <path d="M142 16H370C356 16 350 24 350 38V82C350 104 336 118 314 118H198C176 118 162 104 162 82V38C162 24 156 16 142 16Z" fill="#050508"/>
+    <circle cx="256" cy="66" r="9" fill="#1d2440"/><circle cx="256" cy="66" r="4" fill="#5b7bd6"/>
+    <!-- dock perch -->
+    <rect x="136" y="420" width="240" height="48" rx="24" fill="#fff" fill-opacity="0.24"/>
+    <g><circle cx="180" cy="444" r="13" fill="#5df2c0"/><circle cx="231" cy="444" r="13" fill="#ffd95a"/><circle cx="281" cy="444" r="13" fill="#ff8f70"/><circle cx="332" cy="444" r="13" fill="#b9a5ff"/></g>
+  </g>
+</svg>

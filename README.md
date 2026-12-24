@@ -1,4 +1,8 @@
-# Notchwise
+<p align="center">
+  <img src="assets/icon.svg" width="160" alt="Notchwise icon: an owl under a screen notch">
+</p>
+
+<h1 align="center">Notchwise</h1>
 
 Smart notch handling for MacBooks running Asahi Linux or Aurora with KDE Plasma 6 on Wayland.
 

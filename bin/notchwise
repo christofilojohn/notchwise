@@ -19,9 +19,17 @@ notch_file() {
     die "no notch control found on this Mac"
 }
 
+# Aurora hides the notch strip before the login screen unless its own setting
+# says otherwise, so on Aurora that setting is the only one that lasts.
+on_aurora() { command -v aurora-control >/dev/null; }
+
 set_notch() {
     local file; file=$(notch_file)
-    echo "$1" | pkexec tee "$file" >/dev/null
+    if on_aurora; then
+        [ "$1" = shown ] && aurora-control notch on >/dev/null || aurora-control notch off >/dev/null
+    else
+        echo "$1" | pkexec tee "$file" >/dev/null
+    fi
     echo "Notch strip: $(cat "$file")"
 }
 
@@ -51,6 +59,35 @@ set_enabled() {
     kwriteconfig6 --file kwinrc --group Plugins --key notchwiseEnabled "$1"
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure
     sleep 1
+}
+
+remove_rule() {
+    [ ! -e "$rule" ] || pkexec rm -f "$rule" || echo "Could not remove $rule" >&2
+}
+
+cmd_status() {
+    local file; file=$(notch_file)
+    echo "Notch strip: $(cat "$file")"
+    if on_aurora; then
+        echo "At boot: $(cat /var/lib/aurora/control/notch 2>/dev/null || echo hidden) (set by aurora-control)"
+    elif [ -e "$rule" ]; then
+        echo "At boot: shown (set by $rule)"
+    fi
+}
+
+cmd_persist() {
+    notch_file >/dev/null
+    if on_aurora; then
+        set_notch shown
+        remove_rule  # has no effect on Aurora; earlier versions added it
+    else
+        echo 'SUBSYSTEM=="drm", KERNEL=="card*-eDP-*", ACTION=="add|change", TEST=="notch", ATTR{notch}="shown"' | pkexec tee "$rule"
+    fi
+}
+
+cmd_unpersist() {
+    remove_rule
+    ! on_aurora || echo "On Aurora, use: notchwise hide"
 }
 
 cmd_install() {
@@ -120,13 +157,12 @@ cmd_dock_remove() {
 }
 
 case ${1:-} in
-    status)       f=$(notch_file); echo "Notch strip: $(cat "$f")"; [ ! -e "$rule" ] || echo "Shown at boot by $rule" ;;
+    status)       cmd_status ;;
     show)         set_notch shown ;;
     hide)         set_notch hidden ;;
     toggle)       f=$(notch_file); [ "$(cat "$f")" = shown ] && set_notch hidden || set_notch shown ;;
-    persist)      notch_file >/dev/null
-                  echo 'SUBSYSTEM=="drm", KERNEL=="card*-eDP-*", ACTION=="add|change", TEST=="notch", ATTR{notch}="shown"' | pkexec tee "$rule" ;;
-    unpersist)    pkexec rm -f "$rule" ;;
+    persist)      cmd_persist ;;
+    unpersist)    cmd_unpersist ;;
     install)      cmd_install ;;
     uninstall)    cmd_uninstall ;;
     panel)        cmd_panel ;;

@@ -27,8 +27,8 @@ Developed on a 14-inch MacBook Pro. Other screen sizes are only tested in virtua
 | `bin/notchwise install` | Installs and enables the KWin script |
 | `bin/notchwise panel` | Adds the top bar (`panel-remove` undoes it) |
 | `bin/notchwise dock` | Centres the bottom panel as a dock that hides when a window needs the space, and drops what the top bar already has (`dock-remove` undoes it, with default widget settings) |
-| `bin/notchwise show` / `hide` / `toggle` | Switches the strip until reboot; asks for your password |
-| `bin/notchwise persist` / `unpersist` | Shows the strip at every boot, through a udev rule. Not yet confirmed across a restart |
+| `bin/notchwise show` / `hide` / `toggle` | Switches the strip. On Aurora the choice is kept after a restart; elsewhere it lasts until reboot and asks for your password |
+| `bin/notchwise persist` / `unpersist` | For systems other than Aurora: shows the strip at every boot, through a udev rule. Not yet confirmed across a restart |
 | `bin/notchwise uninstall` | Removes the KWin script |
 
 Settings are in System Settings > Window Management > KWin Scripts > Notchwise: apps that may use the whole screen, and whether to keep every panel visible in fullscreen. Changes apply straight away.
@@ -46,6 +46,10 @@ bin/notchwise hide
 ```
 
 Each `dock` run first saves your panel settings in `~/.local/state/notchwise/backup`.
+
+## Aurora's own notch setting
+
+Aurora hides the strip just before the login screen unless its own setting, `aurora-control notch on`, is saved. That undoes a udev rule or kernel default, so Notchwise uses `aurora-control` whenever it is installed.
 
 ## Limits
 

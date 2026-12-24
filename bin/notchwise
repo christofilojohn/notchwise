@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Notch control for Asahi/Aurora MacBooks running KDE Plasma 6.
+set -euo pipefail
+
+root=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+state=${XDG_STATE_HOME:-$HOME/.local/state}/notchwise
+rule=/etc/udev/rules.d/99-notchwise.rules
+
+die() { echo "notchwise: $*" >&2; exit 1; }
+
+notch_file() {
+    local f
+    for f in /sys/class/drm/card*-eDP-*/notch; do
+        [ -e "$f" ] && { echo "$f"; return; }
+    done
+    for f in /sys/module/{appledrm,apple_dcp}/parameters/show_notch; do
+        [ -e "$f" ] && die "this kernel sets the notch at boot: add the kernel argument $(basename "$(dirname "$(dirname "$f")")").show_notch=1"
+    done
+    die "no notch control found on this Mac"
+}
+
+set_notch() {
+    local file; file=$(notch_file)
+    echo "$1" | pkexec tee "$file" >/dev/null
+    echo "Notch strip: $(cat "$file")"
+}
+
+# Prints the height a top panel needs, in logical pixels.
+panel_height() {
+    kscreen-doctor -j | python3 -c '
+import json, math, sys
+for o in json.load(sys.stdin)["outputs"]:
+    if o["name"].startswith("eDP") and o["enabled"]:
+        rows = {3024: 74, 3456: 74, 2560: 64, 2880: 64}.get(o["size"]["width"])
+        if rows is None:
+            sys.exit("notchwise: unknown built-in display size")
+        print(math.ceil(rows / o["scale"]))
+        break
+else:
+    sys.exit("notchwise: the built-in display is off")
+'
+}
+
+plasma_script() {
+    local q
+    q=$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus) || die "qdbus not found"
+    "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"
+}
+
+set_enabled() {
+    kwriteconfig6 --file kwinrc --group Plugins --key notchwiseEnabled "$1"
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure
+    sleep 1
+}
+
+cmd_install() {
+    kpackagetool6 -t KWin/Script -u "$root/package" >/dev/null 2>&1 ||
+        kpackagetool6 -t KWin/Script -i "$root/package"
+    # Off then on, so an already running copy is replaced by the new one.
+    set_enabled false
+    set_enabled true
+    echo "Installed. Settings: System Settings > Window Management > KWin Scripts > Notchwise"
+}
+
+cmd_uninstall() {
+    set_enabled false
+    kpackagetool6 -t KWin/Script -r notchwise
+}
+
+cmd_panel() {
+    local height out id
+    height=$(panel_height)
+    out=$(plasma_script "$(sed "s/@HEIGHT@/$height/" "$root/panel/layout.js")")
+    id=$(sed -n 's/^created \([0-9]\+\)$/\1/p' <<<"$out")
+    [ -n "$id" ] || die "${out:-Plasma did not create the panel}"
+    mkdir -p "$state"
+    echo "$id" > "$state/panel"
+    echo "Added top panel $id, $height px high. Undo with: notchwise panel-remove"
+}
+
+cmd_panel_remove() {
+    [ -f "$state/panel" ] || die "no panel made by notchwise"
+    local id; id=$(cat "$state/panel")
+    [[ $id =~ ^[0-9]+$ ]] || die "bad panel id in $state/panel"
+    plasma_script "var p = panelById($id); if (p) p.remove();"
+    rm "$state/panel"
+}
+
+cmd_dock() {
+    [ ! -f "$state/dock" ] || die "the dock is already set up; undo it with: notchwise dock-remove"
+    local out config=${XDG_CONFIG_HOME:-$HOME/.config} backup
+    backup=$state/backup/$(date +%Y%m%d-%H%M%S)
+    mkdir -p "$backup"
+    cp "$config/plasma-org.kde.plasma.desktop-appletsrc" "$config/plasmashellrc" "$backup/"
+    out=$(plasma_script "$(cat "$root/panel/dock.js")")
+    [[ $out =~ ^dock\ ([0-9]+)\ ([a-z]+)\ ([A-Za-z0-9.,-]+) ]] || die "${out:-Plasma did not change the panel}"
+    echo "${BASH_REMATCH[*]:1}" > "$state/dock"
+    echo "Dock ready. Removed: ${BASH_REMATCH[3]}"
+    echo "Undo with: notchwise dock-remove (earlier panel settings saved in $backup)"
+}
+
+# Puts the removed widgets back, with their default settings.
+cmd_dock_remove() {
+    [ -f "$state/dock" ] || die "no dock made by notchwise"
+    local id hiding types; read -r id hiding types < "$state/dock"
+    [[ $id =~ ^[0-9]+$ && $hiding =~ ^[a-z]+$ && $types =~ ^[A-Za-z0-9.,-]+$ ]] || die "bad data in $state/dock"
+    plasma_script "
+        const p = panelById($id);
+        if (p) {
+            p.lengthMode = 'fill';
+            p.hiding = '$hiding';
+            '$types'.split(',').filter(t => t !== '-').forEach(t => {
+                const w = p.addWidget(t);
+                if (t === 'org.kde.plasma.kickoff') w.index = 0;
+            });
+        }"
+    rm "$state/dock"
+    echo "The bottom panel is back, including its own clock and tray."
+    [ ! -f "$state/panel" ] || echo "The top bar has those too. Remove it with: notchwise panel-remove"
+}
+
+case ${1:-} in
+    status)       f=$(notch_file); echo "Notch strip: $(cat "$f")"; [ ! -e "$rule" ] || echo "Shown at boot by $rule" ;;
+    show)         set_notch shown ;;
+    hide)         set_notch hidden ;;
+    toggle)       f=$(notch_file); [ "$(cat "$f")" = shown ] && set_notch hidden || set_notch shown ;;
+    persist)      notch_file >/dev/null
+                  echo 'SUBSYSTEM=="drm", KERNEL=="card*-eDP-*", ACTION=="add|change", TEST=="notch", ATTR{notch}="shown"' | pkexec tee "$rule" ;;
+    unpersist)    pkexec rm -f "$rule" ;;
+    install)      cmd_install ;;
+    uninstall)    cmd_uninstall ;;
+    panel)        cmd_panel ;;
+    panel-remove) cmd_panel_remove ;;
+    dock)         cmd_dock ;;
+    dock-remove)  cmd_dock_remove ;;
+    *)            echo "Usage: notchwise status|show|hide|toggle|persist|unpersist|install|uninstall|panel|panel-remove|dock|dock-remove"; exit 2 ;;
+esac

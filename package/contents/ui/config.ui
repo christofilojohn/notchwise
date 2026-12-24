@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>NotchwiseConfig</class>
+ <widget class="QWidget" name="NotchwiseConfig">
+  <layout class="QFormLayout" name="formLayout">
+   <item row="0" column="0">
+    <widget class="QLabel" name="ignoredLabel"><property name="text"><string>Apps that may use the whole screen:</string></property></widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QLineEdit" name="kcfg_IgnoredApps"><property name="placeholderText"><string>mpv, steam_app_*</string></property></widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QCheckBox" name="kcfg_KeepPanels"><property name="text"><string>Keep all panels visible in fullscreen, not just the top one</string></property></widget>
+   </item>
+   <item row="2" column="0">
+    <widget class="QLabel" name="pixelsLabel"><property name="text"><string>Notch height in physical pixels:</string></property></widget>
+   </item>
+   <item row="2" column="1">
+    <widget class="QSpinBox" name="kcfg_NotchPixels"><property name="specialValueText"><string>Detect automatically</string></property><property name="maximum"><number>200</number></property></widget>
+   </item>
+   <item row="3" column="0">
+    <widget class="QLabel" name="outputLabel"><property name="text"><string>Built-in display name (regular expression):</string></property></widget>
+   </item>
+   <item row="3" column="1">
+    <widget class="QLineEdit" name="kcfg_OutputPattern"/>
+   </item>
+  </layout>
+ </widget>
+</ui>
